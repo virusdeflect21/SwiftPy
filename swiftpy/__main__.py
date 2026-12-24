@@ -2,8 +2,8 @@
 import argparse
 from . import Swift,AdamW
 def main():
- p=argparse.ArgumentParser(prog='python -m swiftpy');p.add_argument('checkpoint');p.add_argument('--ask');p.add_argument('--limit',default=72,type=int);p.add_argument('--train-text',help='optional path to raw UTF-8 text; one causal masked-free step per chunk');p.add_argument('--output',help='required separate checkpoint for training');p.add_argument('--chunk',type=int,default=64);p.add_argument('--lr',type=float,default=.00015);p.add_argument('--resume',action='store_true',help='use saved AdamW moments and optimizer settings, if present')
- a=p.parse_args();m,opt=Swift.restore(a.checkpoint)
+ p=argparse.ArgumentParser(prog='python -m swiftpy');p.add_argument('checkpoint');p.add_argument('--ask');p.add_argument('--device',default='cpu',help='cpu or cuda[:index] (requires optional native CUDA build)');p.add_argument('--limit',default=72,type=int);p.add_argument('--train-text',help='optional path to raw UTF-8 text; one causal masked-free step per chunk');p.add_argument('--output',help='required separate checkpoint for training');p.add_argument('--chunk',type=int,default=64);p.add_argument('--lr',type=float,default=.00015);p.add_argument('--resume',action='store_true',help='use saved AdamW moments and optimizer settings, if present')
+ a=p.parse_args();m,opt=Swift.restore(a.checkpoint,device=a.device)
  if a.ask is not None:print(m.chat(a.ask,a.limit));return
  if not a.train_text or not a.output:p.error('provide either --ask or --train-text together with --output')
  from pathlib import Path

@@ -27,3 +27,8 @@ data/
 *.log
 .env
 .env.*
+
+# Optional CUDA build artifacts
+*.cubin
+*.fatbin
+*.ptx

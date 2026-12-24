@@ -5,7 +5,7 @@ This tutorial takes you from a new SwiftPy installation to training and using tw
 1. A custom neural network built using SwiftPy's Tensor, Module and autograd API.
 2. A tokenizer-free Swift Channel language model, trained from randomly initialized weights on your own text examples.
 
-Both run on your CPU without NumPy. You will create every example dataset locally. No trained weights or network access are needed after obtaining the repository and its build prerequisites. These examples teach the workflow, not how to create a production chatbot from a few samples.
+Both run on your CPU without NumPy. An optional experimental CUDA backend can run these workflows on an explicitly selected NVIDIA GPU; see [CUDA setup and hardware validation](CUDA.md). All examples use CPU by default. You will create every example dataset locally. No trained weights or network access are needed after obtaining the repository and its build prerequisites. These examples teach the workflow, not how to create a production chatbot from a few samples.
 
 ## 1. Build SwiftPy
 
@@ -172,6 +172,7 @@ def batch(rows):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--size", choices=SIZES, default="99k")
+    parser.add_argument("--device", default="cpu")
     parser.add_argument("--data", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--resume", type=Path)
@@ -186,12 +187,12 @@ def main():
 
     d, h = SIZES[args.size]
     if args.resume:
-        model, optimizer = Swift.restore(args.resume)
+        model, optimizer = Swift.restore(args.resume, device=args.device)
         if (model.d, model.h) != (d, h) or optimizer is None:
             parser.error("resume requires the matching size with saved optimizer state")
         # Use the restored optimizer settings rather than recreating its moments.
     else:
-        model = Swift(d=d, h=h, seed=45)
+        model = Swift(d=d, h=h, seed=45, device=args.device)
         optimizer = AdamW(model, lr=args.lr, clip=1.0)
 
     data = load_examples(args.data)
@@ -228,6 +229,8 @@ The same script, batching and data format work with the larger supported model. 
 ```bash
 python3 -S train_swift.py --size 1m --data toy-chat.jsonl --steps 60 --output chat-1m.spw
 ```
+
+For a system where the optional CUDA backend has been built and passed the hardware test suite, add `--device cuda:0` to this script to request GPU training. Choose a separate checkpoint filename. The CLI also accepts `--device cuda:0` for inference. If CUDA is unavailable, SwiftPy raises an error rather than using CPU. CUDA hardware validation remains pending for this release.
 
 More parameters increase compute and memory use. Adjust batch size down if necessary; do not bypass native workspace limits. A serious larger experiment should compare model quality and performance on the same held-out data and training budget, rather than just comparing parameter counts or one toy response.
 

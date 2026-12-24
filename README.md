@@ -2,19 +2,19 @@
 
 # SwiftPy
 
-### A native CPU framework for byte-level neural networks.
+### A native framework for byte-level neural networks.
 
 **Train. Differentiate. Decode. No NumPy at runtime.**
 
-`v0.1.0` &nbsp;·&nbsp; `Python 3.10+` &nbsp;·&nbsp; `C11` &nbsp;·&nbsp; `FP32 CPU` &nbsp;·&nbsp; `Linux x86-64 verified`
+`v0.1.0` &nbsp;·&nbsp; `Python 3.10+` &nbsp;·&nbsp; `C11 / CUDA C++` &nbsp;·&nbsp; `FP32` &nbsp;·&nbsp; `Linux x86-64 CPU verified` &nbsp;·&nbsp; `Optional CUDA preview`
 
-[Quickstart](#quickstart) · [Tutorial](docs/TUTORIAL.md) · [Benchmarks](#benchmarks) · [Swift models](#swift-models) · [Tensor API](#tensor-api) · [Development](#development)
+[Quickstart](#quickstart) · [Tutorial](docs/TUTORIAL.md) · [CUDA](docs/CUDA.md) · [Benchmarks](#benchmarks) · [Swift models](#swift-models) · [Tensor API](#tensor-api) · [Development](#development)
 
 </div>
 
-SwiftPy combines a small, eager tensor and automatic differentiation framework with a specialized compiled runtime for **Swift Channel**, a tokenizer-free, non-Transformer byte model. The Python API handles model construction and training; native C kernels handle the numerical work. The goal is to make this architecture practical on modest CPU hardware, without pulling in a general-purpose machine learning stack.
+SwiftPy combines a small, eager tensor and automatic differentiation framework with a specialized compiled runtime for **Swift Channel**, a tokenizer-free, non-Transformer byte model. The Python API handles model construction and training; native C kernels handle the numerical work. The goal is to make this architecture practical on modest CPU hardware, with an optional native NVIDIA CUDA backend for explicitly selected GPU devices, without pulling in a general-purpose machine learning stack.
 
-> Early research software. CPU FP32 only. SwiftPy is not a drop-in replacement for NumPy or PyTorch, and no trained weights are included in this repository.
+> Early research software. The FP32 CPU implementation is verified; the optional CUDA backend compiled and linked with the NVIDIA Toolkit but has not yet been validated on live NVIDIA hardware. SwiftPy is not a drop-in replacement for NumPy or PyTorch, and no trained weights are included in this repository.
 
 | 1M-parameter Swift model | SwiftPy | Previous optimized NumPy | Improvement |
 | :--- | ---: | ---: | ---: |
@@ -45,6 +45,18 @@ The provided toy training run learns to answer `hello` to `hi`. It is a controll
 
 **[Build your own model from scratch →](docs/TUTORIAL.md)** — a complete walkthrough of a custom neural network, preparing a UTF-8 chat corpus, training either Swift size, saving and resuming checkpoints, and generating text.
 
+### Optional NVIDIA CUDA backend
+
+The CPU build remains the default and requires no CUDA components. On a Linux system with compatible NVIDIA drivers, CUDA Toolkit and cuBLAS, build the separate CUDA library and check availability:
+
+```bash
+python3 build_cuda.py --arch 86   # SM 8.6, including RTX 3060
+python3 -S -c 'from swiftpy import cuda; print(cuda.status())'
+python3 -S tools/cuda_check.py --require-gpu
+```
+
+Select `device="cuda:0"` explicitly for tensors, neural networks and Swift models, or use `--device cuda:0` with the CLI. If the CUDA backend is unavailable, the request fails instead of silently running on CPU. **GPU execution remains hardware-unverified; no CUDA performance results are claimed.** See the [CUDA build, device selection, checkpoint and validation guide](docs/CUDA.md) for requirements and examples.
+
 ### Install as a Python package
 
 From the cloned repository, an alternative to the in-place build is:
@@ -53,7 +65,7 @@ From the cloned repository, an alternative to the in-place build is:
 python3 -m pip install --no-build-isolation --no-deps .
 ```
 
-This requires `setuptools>=64` and `wheel` already in your Python environment. This builds a local portable native library for the install; this package has not been published on PyPI. No dependency resolver or runtime model download is required. Linux x86-64 is the verified platform.
+This requires `setuptools>=64` and `wheel` already in your Python environment. This builds a local portable native library for the install; this package has not been published on PyPI. No dependency resolver or runtime model download is required. Linux x86-64 is the verified CPU platform. For an optional local CUDA package build, explicitly set `SWIFTPY_BUILD_CUDA=1` with the CUDA Toolkit and cuBLAS available (see [CUDA guide](docs/CUDA.md)).
 
 The direct build optimizes for the current CPU using native compiler options. Rebuild after moving to a different machine, or use `python3 build.py --portable` for a baseline build with supported runtime-dispatched kernels. Systems with an installed compatible CBLAS implementation can opt into it with `--cblas`; the default needs no external BLAS library.
 
@@ -68,6 +80,7 @@ The direct build optimizes for the current CPU using native compiler options. Re
 | **Optimizers** | SGD and AdamW for custom Tensor models; a separate fused AdamW path for Swift |
 | **Model files** | Data-only Swift FP32 checkpoints, optimizer resume, compatible FP32 NPZ importer without NumPy or pickle |
 | **CPU kernels** | C11 implementation, portable math, runtime-dispatched AVX2/FMA and AVX-512 kernels on supported x86 CPUs |
+| **CUDA preview** | Native CUDA tensor/autograd/optimizer kernels, cuBLAS Swift training, GPU recurrent streaming and greedy generation; explicit device selection, no hidden CPU fallback (live hardware validation pending) |
 
 ## Swift models
 
@@ -169,7 +182,7 @@ with no_grad():
 print(predictions)  # [0, 1, 1, 0]
 ```
 
-The general API also supports in-memory `state_dict()` snapshots and strict `load_state_dict()` restoration. Generic optimizer state serialization and generic disk checkpoint I/O are not provided. The specialized `swiftpy.AdamW` and generic `swiftpy.optim.AdamW` are different optimizers for their respective APIs. The specialized Swift model uses analytical native gradients, not a Python tensor graph for each byte.
+The general API also supports in-memory `state_dict()` snapshots and strict `load_state_dict()` restoration. Generic optimizer state serialization and generic disk checkpoint I/O are not provided. The specialized `swiftpy.AdamW` and generic `swiftpy.optim.AdamW` are different optimizers for their respective APIs. To request CUDA, pass `device="cuda:0"` to tensor and module constructors (or move a generic Module before creating its optimizer). Swift accepts `device=` at initialization and restore. See the [CUDA guide](docs/CUDA.md). The specialized Swift model uses analytical native gradients, not a Python tensor graph for each byte.
 
 [Tensor API notes and supported operations →](notes/tensor.md)
 
@@ -188,7 +201,7 @@ The historical comparison used identical trained FP32 weights, input bytes, mask
 | 1M | Prefill 256 bytes | 3.153 ms | 4.099 ms | 1.30× |
 | 1M | Generate 32 bytes | 2.570 ms | 11.012 ms | 4.29× |
 
-Training includes a complete forward, backward, clipping and optimizer step. Prefill returns the final-position prediction, and generation forces 32 output **bytes**, not 32 tokens, following a 23-byte prefix. Latency excludes imports and model loading; peak process memory is a high-water RSS measurement, including startup and imports. These measurements are from the optimized local build and one experimental host, not the portable package or a GPU. They do not establish universal speedups, end-to-end corpus training speed, or superiority over Transformers.
+Training includes a complete forward, backward, clipping and optimizer step. Prefill returns the final-position prediction, and generation forces 32 output **bytes**, not 32 tokens, following a 23-byte prefix. Latency excludes imports and model loading; peak process memory is a high-water RSS measurement, including startup and imports. These historical CPU measurements predate the optional CUDA backend and are from the optimized local build on one experimental host, not the portable package or a GPU. They do not establish universal speedups, end-to-end corpus training speed, or superiority over Transformers.
 
 The trained models and raw historical logs are deliberately not part of this source release. For the full table of memory measurements, verification protocol and numerical equivalence results, see [BENCHMARKS.md](BENCHMARKS.md).
 
@@ -231,7 +244,7 @@ docs/ and notes/ Documentation and implementation notes
 ### Limitations
 
 - Linux x86-64 tested; Windows, ARM and other platforms remain unverified.
-- CPU FP32, contiguous tensors, two-dimensional matrix multiplication and up to 16 positive tensor dimensions. No GPU, AMP, distributed training or higher-order gradients.
+- FP32, contiguous tensors, two-dimensional matrix multiplication and up to 16 positive tensor dimensions. Optional single-device NVIDIA CUDA preview; no ROCm, Metal, AMP, distributed/multi-GPU training or higher-order gradients. CUDA has not been validated with a live GPU.
 - No general tensor indexing/slicing, vector or batched matmul, embedding, convolution, normalization, automatic data loaders or general PyTorch compatibility.
 - Swift supports two fixed geometries, with a bounded copying tape. Faster native execution alone does not improve the model's intelligence, knowledge or recall.
 - No pretrained weights, datasets or precompiled binaries are distributed here.
@@ -241,6 +254,8 @@ docs/ and notes/ Documentation and implementation notes
 | Guide | Contents |
 | :--- | :--- |
 | [docs/TUTORIAL.md](docs/TUTORIAL.md) | Step-by-step: create a neural network or train your own Swift byte model |
+| [docs/CUDA.md](docs/CUDA.md) | Optional NVIDIA CUDA build, devices, GPU workflows and hardware validation |
+| [notes/CUDA_VALIDATION.md](notes/CUDA_VALIDATION.md) | Compile/CPU/lifecycle evidence and outstanding real-GPU checks |
 | [BENCHMARKS.md](BENCHMARKS.md) | Historical results, measurement protocol and numerical validation |
 | [docs/CHECKPOINTS.md](docs/CHECKPOINTS.md) | Native checkpoint format and compatible NPZ import |
 | [notes/tensor.md](notes/tensor.md) | General Tensor API and supported operations |
