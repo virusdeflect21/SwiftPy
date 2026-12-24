@@ -1,0 +1,14 @@
+# Historical research data attribution
+
+This source-only repository contains no trained weights or datasets. Below are retained source credits for the original experiments. The original model/data artifacts and preparation recipe are not included here.
+
+# CLINC150 small-talk diagnostic, version 1
+
+Prompts: **An Evaluation Dataset for Intent Classification and Out-of-Scope Prediction**, Stefan Larson, Anish Mahendran, Joseph J. Peper, Christopher Clarke, Andrew Lee, Parker Hill, Jonathan K. Kummerfeld, Kevin Leach, Michael A. Laurenzano, Lingjia Tang and Jason Mars (2019). Original English utterances were crowdsourced; the source does not contain assistant replies.
+
+- Authors' [pinned release tree](https://github.com/clinc/oos-eval/tree/828f8093932c8fe6ca7936c3d2e52903b1c523de), [license](https://github.com/clinc/oos-eval/blob/828f8093932c8fe6ca7936c3d2e52903b1c523de/LICENSE), [paper](https://aclanthology.org/D19-1131/).
+- Original prompts and our adapted diagnostic dataset: [Creative Commons Attribution 3.0 Unported](https://creativecommons.org/licenses/by/3.0/). This derivative and model are not endorsed by the original authors.
+- Changes: retain eight everyday intents; drop prompts with non-permitted characters/numbers or excessive length; collapse whitespace; pair each original utterance with one new authored canonical reply per intent. No private conversations, assistant transcripts, audio, or additional texts were used here. Preserve attribution and this notice if redistributing.
+- Sampling: use published partitions in order train/validation/test; normalize strings for duplicate keys via NFKC/casefold/alphanumeric words; drop keys previously chosen in the same or older partition, then rank by deterministic SHA-256 seeded with split and class. Cap per class 80/12/20. Validation/test also exclude keys identical after removing all punctuation and spaces, even if upstream spells a word differently solely by spacing or apostrophes. The final test also excludes the 65 combinations of authored greeting/thanks/farewell templates and prefixes in the paired synthetic experiment (ignoring punctuation and spacing). Two such within-training variants remain (638 distinct punctuation-and-space-insensitive training strings out of 640). Real paraphrases can be semantically similar across splits; this is intentionally a **closed-set, single-turn intent-response** task, not open-ended chat.
+
+Additional historical data: selected [databricks-dolly-15k](https://huggingface.co/datasets/databricks/databricks-dolly-15k/tree/bdd27f4) short open questions/answers, filtered and normalized by the original research recipe. Dolly source © Databricks and contributors, [Creative Commons Attribution-ShareAlike 3.0 Unported](https://creativecommons.org/licenses/by-sa/3.0/); research adaptations are not endorsed by either original data author.

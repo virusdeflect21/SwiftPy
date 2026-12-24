@@ -1,0 +1,29 @@
+# Local build artifacts
+__pycache__/
+*.py[cod]
+*.so
+*.dll
+*.dylib
+*.o
+*.a
+build/
+dist/
+*.egg-info/
+.venv/
+.build/
+_lib/
+# Local/private model data and experiment outputs are not source code
+checkpoints/
+results/
+data/
+*.spw
+*.npz
+*.npy
+*.pt
+*.pth
+*.bin
+*.ckpt
+*.safetensors
+*.log
+.env
+.env.*
