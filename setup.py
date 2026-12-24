@@ -16,4 +16,6 @@ class Build(build_py):
   else:
    # A previous opt-in local build must not leak a CUDA library into a CPU wheel.
    (dst/'libswiftpy_cuda.so').unlink(missing_ok=True)
-setup(name='swiftpy-byte-lm',version='0.1.0',packages=['swiftpy'],python_requires='>=3.10',description='A NumPy-free training and inference framework for Swift byte models, with optional CUDA',distclass=Binary,cmdclass={'build_py':Build},install_requires=[])
+setup(name='swiftpy-byte-lm',version='0.1.0',packages=['swiftpy'],python_requires='>=3.10',description='A NumPy-free training and inference framework for Swift byte models, with optional CUDA',distclass=Binary,cmdclass={'build_py':Build},install_requires=[],
+      extras_require={'hf': ['datasets>=4,<6'], 'parquet': ['pyarrow>=21'],
+                      'streaming': ['datasets>=4,<6', 'pyarrow>=21']})

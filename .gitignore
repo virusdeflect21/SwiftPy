@@ -32,3 +32,6 @@ data/
 *.cubin
 *.fatbin
 *.ptx
+
+# Streaming checkpoint cursor and integrity metadata
+*.spw.stream.json

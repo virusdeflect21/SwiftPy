@@ -264,3 +264,7 @@ docs/ and notes/ Documentation and implementation notes
 | [docs/RESEARCH-ATTRIBUTION.md](docs/RESEARCH-ATTRIBUTION.md) | Credits for prior research datasets, which are not bundled |
 
 This is a public research source snapshot. No separate software redistribution license has been selected. The [research data attribution](docs/RESEARCH-ATTRIBUTION.md) records the original experiment's data credits and terms; it is not a license grant for the software.
+
+### Stream a dataset into training
+
+Train from a public **Hugging Face Hub dataset**, local shards, or a Python generator without building an in-memory list of all examples. Use plain text for next-byte prediction, instruction/reply columns, or multi-turn role/content messages with assistant-only targets. Begin with the [streaming quickstart](docs/STREAMING.md) for a runnable CPU example, optional dependencies, memory limits and checkpoint continuation. The dataset pipeline is independent of the model device; CUDA remains experimental.

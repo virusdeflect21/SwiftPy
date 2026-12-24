@@ -11,3 +11,5 @@
 - Isolated, single-threaded, matched historical benchmark with documented limitations, plus synthetic local reproduction.
 - Source-only snapshot, test and demonstration fixtures generated at runtime.
 - Generic ReLU NaN propagation and AdamW gradient overflow rejection regressions.
+
+- Dataset streaming: optional Hugging Face Hub and Parquet sources, local/HTTPS line formats, Python iterables, bounded byte minibatching, chat loss masking and replay-validated training continuation. See [the streaming guide](docs/STREAMING.md).

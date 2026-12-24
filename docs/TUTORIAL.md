@@ -298,3 +298,7 @@ python3 -S evaluate_swift.py
 `loss_and_grads` computes gradients but does not update weights. The evaluation here uses just one unseen toy prompt; its output is illustrative, not a reliable estimate of generalization. For a real project, plan broader train/validation/test splits, a fixed held-out metric, and a final untouched test set. Record parameters, training byte count, data provenance, seed, runtime and peak memory. Compare configurations at equal budgets, and only make quality or speed claims on measured results.
 
 For CPU timing, see the [benchmark method](../BENCHMARKS.md) and optional reproducible benchmark runner. For the exact supported operations and limitations, return to the [README](../README.md).
+
+## 8. Move beyond the in-memory toy dataset
+
+For a corpus that does not fit in RAM or on disk, use the maintained [streaming trainer](STREAMING.md). It accepts public Hugging Face datasets, file shards and Python iterables; you do not need to copy or rewrite the toy trainer above.
